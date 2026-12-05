@@ -1,8 +1,8 @@
 package com.daisy.lotterysystem.dao.mapper;
 
-import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
+import com.daisy.lotterysystem.dao.dataobject.Encrypt;
+import com.daisy.lotterysystem.dao.dataobject.UserDO;
+import org.apache.ibatis.annotations.*;
 
 @Mapper
 public interface UserMapper {
@@ -14,4 +14,12 @@ public interface UserMapper {
 
     @Select("select count(*) from user where email = #{email}")
     int countByMail(@Param("email") String email);
+
+    @Select("select count(*) from user where phone_number = #{phoneNumber}")
+    int countByPhoneNumber(@Param("phoneNumber") Encrypt phoneNumber);
+
+    @Insert("insert into user (user_name, email, phone_number, identity, password) " +
+            "values (#{userName}, #{email}, #{phoneNumber}, #{identity}, #{password})")
+    @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "id")
+    void insert(UserDO userDO);
 }

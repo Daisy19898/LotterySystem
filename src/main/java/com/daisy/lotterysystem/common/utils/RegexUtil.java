@@ -28,7 +28,7 @@ public class RegexUtil {
          * [a-z0-9]+ 表⽰匹配⼀个或多个⼩写字⺟或数字，这是顶级域名的开始部分。
          * $ 表⽰匹配字符串的结束。
          */
-        String regex = "^[a-z0-9]+([._\\\\-]*[a-z0-9])*@([a-z0-9]+[-a-z0-9]*[a￾z0-9]+.){1,63}[a-z0-9]+$";
+        String regex = "(?i)^[a-z0-9]+([._-]*[a-z0-9])*@([a-z0-9]+[-a-z0-9]*[a-z0-9]+\\.){1,63}[a-z0-9]+$";
         return Pattern.matches(regex, content);
     }
 
