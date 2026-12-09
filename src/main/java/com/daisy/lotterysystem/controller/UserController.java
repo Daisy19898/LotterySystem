@@ -7,6 +7,7 @@ import com.daisy.lotterysystem.common.utils.JacksonUtil;
 import com.daisy.lotterysystem.controller.param.UserRegisterParam;
 import com.daisy.lotterysystem.controller.result.UserRegisterResult;
 import com.daisy.lotterysystem.service.UserService;
+import com.daisy.lotterysystem.service.VerificationCodeService;
 import com.daisy.lotterysystem.service.dto.UserRegisterDTO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,6 +26,8 @@ public class UserController {
     private UserService userService;
     @Autowired
     private ConversionService conversionService;
+    @Autowired
+    private VerificationCodeService verificationCodeService;
 
     /**
      * 注册
@@ -38,6 +41,18 @@ public class UserController {
         return CommonResult.success(convertToUserRegisterResult(userRegisterDTO));
     }
 
+    /**
+     * 发送验证码服务
+     * @param mail
+     * @return
+     */
+    @RequestMapping("/verification-code/send")
+    public CommonResult<Boolean> sendVerificationCode(@RequestBody String mail) {
+        logger.info("sendVerificationCode mail: {}", mail);
+        verificationCodeService.sendVerificationCode(mail);
+        return CommonResult.success(Boolean.TRUE);
+    }
+
     private UserRegisterResult convertToUserRegisterResult(UserRegisterDTO userRegisterDTO) {
         UserRegisterResult result = new UserRegisterResult();
         if(null == userRegisterDTO) {
@@ -47,4 +62,6 @@ public class UserController {
         result.setUserId(userRegisterDTO.getUserId());
         return result;
     }
+
+
 }

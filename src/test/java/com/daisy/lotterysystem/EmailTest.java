@@ -15,9 +15,7 @@ public class EmailTest {
     public void testSendEmail() {
         // 收件邮箱改成自己的
         String to = "1667814616@qq.com";
-        String subject = "【抽奖系统】登录验证码";
-        String content = "<h3>登录验证码</h3>"
-                + "<p>本次验证码：<b style=\"font-size:20px;\">123456</b>，5 分钟内有效。</p>";
-        emailUtil.sendEmail(to, subject, content);
+        String code = "123456";
+        emailUtil.sendEmail(to, code);
     }
 }
