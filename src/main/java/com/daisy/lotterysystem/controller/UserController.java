@@ -4,10 +4,14 @@ import com.daisy.lotterysystem.common.errorcode.ControllerErrorCodeConstants;
 import com.daisy.lotterysystem.common.exception.ControllerException;
 import com.daisy.lotterysystem.common.pojo.CommonResult;
 import com.daisy.lotterysystem.common.utils.JacksonUtil;
+import com.daisy.lotterysystem.controller.param.UserMessageLoginParam;
+import com.daisy.lotterysystem.controller.param.UserPasswordLoginParam;
 import com.daisy.lotterysystem.controller.param.UserRegisterParam;
+import com.daisy.lotterysystem.controller.result.UserLoginResult;
 import com.daisy.lotterysystem.controller.result.UserRegisterResult;
 import com.daisy.lotterysystem.service.UserService;
 import com.daisy.lotterysystem.service.VerificationCodeService;
+import com.daisy.lotterysystem.service.dto.UserLoginDTO;
 import com.daisy.lotterysystem.service.dto.UserRegisterDTO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -47,10 +51,39 @@ public class UserController {
      * @return
      */
     @RequestMapping("/verification-code/send")
-    public CommonResult<Boolean> sendVerificationCode(@RequestBody String mail) {
+    public CommonResult<Boolean> sendVerificationCode(String mail) {
         logger.info("sendVerificationCode mail: {}", mail);
         verificationCodeService.sendVerificationCode(mail);
         return CommonResult.success(Boolean.TRUE);
+    }
+
+    /**
+     * 密码登录
+     * @param param
+     * @return
+     */
+    @RequestMapping("password/login")
+    public CommonResult<UserLoginResult> userPasswordLogin(
+            @Validated @RequestBody UserPasswordLoginParam param){
+        logger.info("userPasswordLogin UserPasswordLoginParam: {}", JacksonUtil.writeValueAsString(param));
+        UserLoginDTO userLoginDTO = userService.login(param);
+        return CommonResult.success(convertToUserLogin(userLoginDTO));
+    }
+
+    /**
+     * 邮箱登录
+     * @param param
+     * @return
+     */
+
+
+    @RequestMapping("message/login")
+    public CommonResult<UserLoginResult> userMessageLogin(
+            @Validated @RequestBody UserMessageLoginParam param){
+        logger.info("userMessageLogin UserMessageLoginParam: {}", JacksonUtil.writeValueAsString(param));
+        UserLoginDTO userLoginDTO = userService.login(param);
+        return CommonResult.success(convertToUserLogin(userLoginDTO));
+
     }
 
     private UserRegisterResult convertToUserRegisterResult(UserRegisterDTO userRegisterDTO) {
@@ -60,6 +93,17 @@ public class UserController {
         }
 
         result.setUserId(userRegisterDTO.getUserId());
+        return result;
+    }
+
+    private UserLoginResult convertToUserLogin(UserLoginDTO userLoginDTO) {
+        UserLoginResult result = new UserLoginResult();
+        if(null == userLoginDTO) {
+            throw new ControllerException(ControllerErrorCodeConstants.LOGIN_ERROR);
+        }
+        result.setToken(userLoginDTO.getToken());
+        result.setIdentity(userLoginDTO.getIdentity().name());
+
         return result;
     }
 
