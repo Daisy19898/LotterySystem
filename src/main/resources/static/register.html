@@ -75,6 +75,7 @@
 <script>
     // 获取URL参数
     var params = new URLSearchParams(window.location.search);
+    var jumpList = params.get('jumpList');
     var admin = params.get('admin');
 
     // 判断是否隐藏密码输入框
@@ -125,8 +126,19 @@
                     if(result.code != 200){
                         alert('注册失败！' + result.msg);
                     }else{
-                        alert('注册成功！');
-                        //location.assign("login.html")
+                        if(jumpList==='true'){
+                            // 给父页面发消息，跳转到人员列表页
+                            window.parent.postMessage(
+                                {
+                                    form: 'user-list.html',
+                                    id:"#userList"
+                                },'*'
+                            )
+                        }else{
+                            alert('注册成功！');
+                            location.assign("login.html")
+                        }
+
                     }
 
                 },

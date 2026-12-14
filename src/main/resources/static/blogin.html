@@ -5,7 +5,53 @@
   <title>管理员登录页面</title>
   <link rel="stylesheet" href="https://cdn.staticfile.org/twitter-bootstrap/4.5.2/css/bootstrap.min.css">
   <link rel="stylesheet" href="./css/base.css">
-  <<link rel="stylesheet" href="./css/login.css">
+  <link rel="stylesheet" href="./css/login.css">
+  <link rel="stylesheet" href="./css/toastr.min.css">
+  <style>
+    /* 验证码按钮倒计时/发送中的不可点击状态 */
+    #getVerificationCode {
+      user-select: none;
+      white-space: nowrap;
+    }
+    #getVerificationCode.disabled {
+      pointer-events: none;
+      opacity: .6;
+      cursor: default;
+    }
+    .code-tip {
+      min-height: 18px;
+      margin-top: 6px;
+      font-size: 12px;
+      color: #28a745;
+    }
+    .code-tip.error {
+      color: #dc3545;
+    }
+    /* 页面级错误条：脚本异常/依赖加载失败时置顶显示，避免“点了没反应” */
+    #pageErrorBar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: 0;
+      z-index: 99999;
+      background: #dc3545;
+      color: #fff;
+      font: 13px/1.6 Consolas, Menlo, monospace;
+      padding: 8px 12px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+    }
+    #buildStamp {
+      position: fixed;
+      right: 10px;
+      bottom: 8px;
+      font-size: 11px;
+      color: #c0c4cc;
+      user-select: none;
+      z-index: 10;
+    }
+  </style>
 </head>
 <body class="login-page">
 <!-- 登录框区域 -->
@@ -21,10 +67,10 @@
       </div>
       <form id="loginForm">
           <div class="form-group">
-              <label for="phoneNumber">手机号</label>
-              <input class="form-control" type="text" id="phoneNumber"
-                  name="phoneNumber"
-                  required placeholder="请输入手机号">
+              <label for="loginMail">邮箱</label>
+              <input class="form-control" type="email" id="loginMail"
+                  name="loginMail"
+                  required placeholder="请输入邮箱">
           </div>
           <div class="form-group">
               <label for="password">密码</label>
@@ -39,10 +85,10 @@
       <!-- 验证码登录框 -->
       <form id="codeForm" style="display: none;">
           <div class="form-group">
-              <label for="loginMobile">手机号</label>
-              <input class="form-control" type="text" id="loginMobile"
-                     name="loginMobile"
-                     required placeholder="请输入手机号">
+              <label for="codeMail">邮箱</label>
+              <input class="form-control" type="email" id="codeMail"
+                     name="codeMail"
+                     required placeholder="请输入邮箱">
           </div>
           <div class="form-group">
               <label for="verificationCode">验证码</label>
@@ -52,6 +98,7 @@
                          required placeholder="请输入验证码">
                   <div class="btn btn-primary " id="getVerificationCode">获取验证码</div>
               </div>
+              <div id="codeTip" class="code-tip"></div>
           </div>
           <button type="submit"
                   class="btn btn-primary btn-block login-btn">登录</button>
@@ -63,37 +110,108 @@
   </div>
 </div>
 
+<div id="buildStamp">blogin build loading...</div>
+
+<!-- 依赖：主 CDN 失败时回退到备用 CDN；仍失败会在页面顶部显示红色错误条，而不是静默失效 -->
 <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+<script>window.jQuery || document.write('<script src="https://cdn.staticfile.org/jquery/3.6.0/jquery.min.js"><\/script>')</script>
 <script src="https://cdn.bootcdn.net/ajax/libs/jquery-validate/1.19.3/jquery.validate.min.js"></script>
+<script>if (!(window.jQuery && jQuery.fn && jQuery.fn.validate)) { document.write('<script src="https://cdn.staticfile.org/jquery-validate/1.19.3/jquery.validate.min.js"><\/script>') }</script>
 <script src="https://cdn.staticfile.org/twitter-bootstrap/4.5.2/js/bootstrap.min.js"></script>
+<script src="./js/toastr.min.js"></script>
 <script>
+  // ===== 诊断：把“看不见的失败”变成页面上的红色提示 =====
+  window.BLOGIN_BUILD = '2026-12-13-1325';
+  console.log('[blogin] build ' + window.BLOGIN_BUILD);
+  function showPageError(text) {
+    try {
+      var bar = document.getElementById('pageErrorBar');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'pageErrorBar';
+        document.body.appendChild(bar);
+      }
+      bar.textContent = text;
+    } catch (e) {
+    }
+  }
+  window.onerror = function (msg, src, line, col) {
+    showPageError('[JS 错误] ' + msg + '\n' + (src || '') + ':' + line + ':' + col);
+  };
+  window.addEventListener('unhandledrejection', function (e) {
+    showPageError('[未处理的 Promise 错误] ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
+  });
+  if (!window.jQuery) {
+    showPageError('jQuery 没能加载（两个 CDN 都失败）。请检查网络/代理，或把 jquery.min.js 放到 ./js/ 下并改引用。');
+  } else if (!(jQuery.fn && jQuery.fn.validate)) {
+    showPageError('jquery.validate 没能加载（两个 CDN 都失败），表单校验与提交不可用。');
+  }
+  // toastr 兜底：第三方脚本即使语法出错，也不能把后面的点击逻辑一起打断
+  if (!window.toastr) {
+    (function () {
+      function fallback(msg, title) {
+        console.log('[toastr fallback] ' + (title ? title + ' - ' : '') + msg);
+      }
+      window.toastr = {
+        options: {},
+        success: fallback,
+        error: fallback,
+        warning: fallback,
+        info: fallback,
+        clear: function () {
+        },
+        remove: function () {
+        }
+      };
+    })();
+  }
+  (function () {
+    var el = document.getElementById('buildStamp');
+    if (el) { el.textContent = 'blogin ' + window.BLOGIN_BUILD; }
+  })();
+</script>
+<script>
+  // 密码登录：邮箱 + 密码，后端字段为 loginName
   $("#loginForm").validate({
     rules: {
-      phoneNumber: "required",
+      loginMail: {
+        required: true,
+        email: true
+      },
       password: {
         required: true,
         minlength: 6
       }
     },
     messages: {
-      phoneNumber: "请输入您的手机号",
+      loginMail: {
+        required: "请输入您的邮箱",
+        email: "请输入有效的邮箱地址"
+      },
       password: {
         required: "请输入密码",
         minlength: "密码长度至少为6个字符"
       }
     },
     submitHandler: function(form) {
-      var loginName = $('#phoneNumber').val();
+      var mail = $('#loginMail').val();
       var password = $('#password').val();
       // 清除之前的错误消息
       $('.error').text('');
       // 发送AJAX请求
       $.ajax({
-        url: '',
-        type: '',
-        contentType: '',
-        data: JSON.stringify(),
+        url: '/password/login',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ loginName: mail, password: password, mandatoryIdentity: "ADMIN"}),
         success: function(result) {
+            if(result.code !== 200){
+                alert("登陆失败！"+result.msg);
+            }else{
+                localStorage.setItem("user_token",result.data.token);
+                localStorage.setItem("user_identity","ADMIN");
+                location.assign("admin.html")
+            }
         },
       });
       return false; // 阻止表单的默认提交行为
@@ -106,70 +224,137 @@
       $(this).addClass('active')
       $(this).siblings().removeClass('active')
       $('form').hide()
-      console.log(formId)
       $(formId).show()
   })
-  // 获取验证码
+
+  // 获取验证码（验证码通过邮箱发送，后端接口 /verification-code/send?mail=xxx）
+  toastr.options = {
+      closeButton: true,
+      progressBar: false,      // 去掉底部进度条
+      timeOut: 2500,
+      extendedTimeOut: 0,      // 鼠标悬停不再延长展示，到点就淡出
+      positionClass: 'toast-top-center',
+      showMethod: 'fadeIn',
+      showDuration: 300,
+      hideMethod: 'fadeOut',   // 消失时整体逐渐变淡
+      hideDuration: 800,
+      newestOnTop: true
+  }
   var timer = null
-  $('#getVerificationCode').click(function(e){
-      console.log(e,$(this).text())
-      var txt = $(this).text()
-      var num = 60
-      if(txt.indexOf('获取')!==-1){
-          $('#getVerificationCode').text(num+'s')
-          getCode()
-          // 获取验证码接口
-          timer&&clearInterval(timer)
-          timer = setInterval(function(){
-              if(num>1){
-                  num--
-                  $('#getVerificationCode').text(num+'s')
-              }else{
-                  timer&&clearInterval(timer)
-                  $('#getVerificationCode').text('重新获取')
-              }
-          },1000)
+  var codeSending = false   // 请求发送中，防止重复点击
+  var codeCounting = false  // 60s 倒计时中，禁止重复发送
+
+  function setCodeBtn(text, disabled){
+      var $btn = $('#getVerificationCode')
+      $btn.text(text)
+      if(disabled){
+          $btn.addClass('disabled')
+      }else{
+          $btn.removeClass('disabled')
       }
-  })
-  function getCode(){
+  }
+
+  function startCountdown(){
+      var num = 60
+      codeCounting = true
+      setCodeBtn(num + 's', true)
+      timer && clearInterval(timer)
+      timer = setInterval(function(){
+          num--
+          if(num > 0){
+              setCodeBtn(num + 's', true)
+          }else{
+              timer && clearInterval(timer)
+              timer = null
+              codeCounting = false
+              setCodeBtn('重新获取', false)
+          }
+      }, 1000)
+  }
+
+  $('#getVerificationCode').click(function(){
+      if(codeSending || codeCounting) return
+      var mail = $('#codeMail').val()
+      if(!mail){
+          toastr.error('请先输入邮箱')
+          $('#codeTip').addClass('error').text('请先输入邮箱')
+          return
+      }
+      codeSending = true
+      setCodeBtn('发送中...', true)
+      $('#codeTip').removeClass('error').text('')
       $.ajax({
-          url: '',
-          type: '',
-          data:{ phoneNumber:$('#loginMobile').val() },
+          url: '/verification-code/send',
+          type: 'GET',
+          data:{ mail: mail },
           success: function(result) {
               if (result.code != 200) {
-                  timer&&clearInterval(timer)
-                  $('#getVerificationCode').text('重新获取')
-                  toastr.error('验证码获取失败');
-              } else {
-                  toastr.success('验证码发送成功')
+                  codeSending = false
+                  setCodeBtn('获取验证码', false)
+                  var msg = result.msg ? '：' + result.msg : ''
+                  toastr.error('验证码发送失败' + msg)
+                  $('#codeTip').addClass('error').text('验证码发送失败' + msg)
+                  return
               }
+              codeSending = false
+              toastr.success('验证码已发送，请注意查收邮箱')
+              $('#codeTip').removeClass('error').text('验证码已发送至 ' + mail + '，60 秒后可重新获取')
+              startCountdown()
           },
-      });
-  }
-  // 验证码登录
+          error: function() {
+              codeSending = false
+              setCodeBtn('获取验证码', false)
+              toastr.error('验证码发送失败，请检查网络')
+              $('#codeTip').addClass('error').text('验证码发送失败，请检查网络')
+          }
+      })
+  })
+  // 切换/修改邮箱时清掉上一次的提示
+  $('#codeMail').on('input', function(){
+      if(!codeSending && !codeCounting){
+          $('#codeTip').removeClass('error').text('')
+      }
+  })
+
+  // 验证码登录：邮箱 + 验证码，后端字段为 loginName / verificationCode
   $("#codeForm").validate({
       rules: {
-          loginMobile: "required",
-          verificationCode:"required",
+          codeMail: {
+              required: true,
+              email: true
+          },
+          verificationCode: "required",
       },
       messages: {
-          loginMobile: "请输入您的手机号",
-          verificationCode:  "请输入验证码",
+          codeMail: {
+              required: "请输入您的邮箱",
+              email: "请输入有效的邮箱地址"
+          },
+          verificationCode: "请输入验证码",
       },
       submitHandler: function(form) {
-          var loginMobile = $('#loginMobile').val();
+          var mail = $('#codeMail').val();
           var verificationCode = $('#verificationCode').val();
           // 清除之前的错误消息
           $('.error').text('');
           // 发送AJAX请求
           $.ajax({
-              url: '',
-              type: '',
-              contentType: '',
-              data: JSON.stringify(),
+              url: '/message/login',
+              type: 'POST',
+              contentType: 'application/json',
+              data: JSON.stringify({ loginName: mail, verificationCode: verificationCode }),
               success: function(result) {
+                  if(result.code !== 200){
+                      toastr.error('登陆失败！' + result.msg)
+                  }else{
+                      localStorage.setItem("user_token", result.data.token)
+                      localStorage.setItem("user_identity", "ADMIN")
+                      location.assign("admin.html")
+                  }
               },
+              error: function() {
+                  toastr.error('登陆失败！')
+              }
           });
           return false; // 阻止表单的默认提交行为
       }

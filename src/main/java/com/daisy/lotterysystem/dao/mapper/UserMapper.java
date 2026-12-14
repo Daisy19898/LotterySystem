@@ -6,6 +6,8 @@ import com.daisy.lotterysystem.service.dto.UserLoginDTO;
 import jakarta.validation.constraints.NotBlank;
 import org.apache.ibatis.annotations.*;
 
+import java.util.List;
+
 @Mapper
 public interface UserMapper {
     /**
@@ -30,4 +32,7 @@ public interface UserMapper {
 
     @Select("select * from user where phone_number = #{encrypt}")
     UserDO selectByPhoneNumber(Encrypt encrypt);
+
+    @Select("<script> select * from user <if test = \"identity!=null\"> where identity = #{identity} </if> order by id desc </script>")
+    List<UserDO> selectUserListByIdentity(String identity);
 }

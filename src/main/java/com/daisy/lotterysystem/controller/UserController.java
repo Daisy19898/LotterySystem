@@ -7,20 +7,30 @@ import com.daisy.lotterysystem.common.utils.JacksonUtil;
 import com.daisy.lotterysystem.controller.param.UserMessageLoginParam;
 import com.daisy.lotterysystem.controller.param.UserPasswordLoginParam;
 import com.daisy.lotterysystem.controller.param.UserRegisterParam;
+import com.daisy.lotterysystem.controller.result.BaseUserInfoResult;
 import com.daisy.lotterysystem.controller.result.UserLoginResult;
 import com.daisy.lotterysystem.controller.result.UserRegisterResult;
 import com.daisy.lotterysystem.service.UserService;
 import com.daisy.lotterysystem.service.VerificationCodeService;
+import com.daisy.lotterysystem.service.dto.UserDTO;
 import com.daisy.lotterysystem.service.dto.UserLoginDTO;
 import com.daisy.lotterysystem.service.dto.UserRegisterDTO;
+import com.daisy.lotterysystem.service.enums.UserIdentityEnum;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.convert.ConversionService;
+import org.springframework.util.CollectionUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
+
 
 @RestController
 @RequestMapping()
@@ -51,7 +61,7 @@ public class UserController {
      * @return
      */
     @RequestMapping("/verification-code/send")
-    public CommonResult<Boolean> sendVerificationCode(String mail) {
+    public CommonResult<Boolean> sendVerificationCode(@RequestParam String mail) {
         logger.info("sendVerificationCode mail: {}", mail);
         verificationCodeService.sendVerificationCode(mail);
         return CommonResult.success(Boolean.TRUE);
@@ -75,8 +85,6 @@ public class UserController {
      * @param param
      * @return
      */
-
-
     @RequestMapping("message/login")
     public CommonResult<UserLoginResult> userMessageLogin(
             @Validated @RequestBody UserMessageLoginParam param){
@@ -84,6 +92,35 @@ public class UserController {
         UserLoginDTO userLoginDTO = userService.login(param);
         return CommonResult.success(convertToUserLogin(userLoginDTO));
 
+    }
+
+
+    /**
+     *
+     *
+     * @param identity
+     * @return
+     */
+    @RequestMapping("base-user/find-list")
+    public CommonResult<List<BaseUserInfoResult>> findBaseUserInfo(String identity){
+        logger.info("findBaseUserInfo identity: {}", identity);
+        List<UserDTO> userDTOList = userService.findUserInfo(UserIdentityEnum.forName(identity));
+        return CommonResult.success(convertToList(userDTOList));
+    }
+
+    private List<BaseUserInfoResult> convertToList(List<UserDTO> userDTOList) {
+        if(CollectionUtils.isEmpty(userDTOList)){
+            return Arrays.asList();
+        }
+        return userDTOList.stream().map(
+                userDTO -> {
+                    BaseUserInfoResult result = new BaseUserInfoResult();
+                    result.setUserId(userDTO.getUserId());
+                    result.setUserName(userDTO.getUserName());
+                    result.setIdentity(userDTO.getIdentity().name());
+                    return result;
+                }
+        ).collect(Collectors.toList());
     }
 
     private UserRegisterResult convertToUserRegisterResult(UserRegisterDTO userRegisterDTO) {

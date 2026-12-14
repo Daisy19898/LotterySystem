@@ -1,6 +1,6 @@
 package com.daisy.lotterysystem.common.utils;
 
-import cn.hutool.jwt.Claims;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtParserBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
@@ -11,7 +11,6 @@ import org.springframework.util.StringUtils;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.Map;
 
 public class JWTUtil {
@@ -72,10 +71,13 @@ public class JWTUtil {
      */
     public static Integer getUserIdFromToken(String jwtToken) {
         Claims claims = JWTUtil.parseJWT(jwtToken);
-        if (claims != null) {
-            Map<String, Object> userInfo = new HashMap<>((Map) claims);
-            return (Integer) userInfo.get("userId");
+        if (claims == null) {
+            return null;
         }
-        return null;
+        Object id = claims.get("id");
+        if (id instanceof Number) {
+            return ((Number) id).intValue();
+        }
+        return id == null ? null : Integer.valueOf(id.toString());
     }
 }

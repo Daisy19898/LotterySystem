@@ -59,19 +59,15 @@
             padding: 10px;
             height: 50px; /* 统一设置表头和单元格的高度 */
         }
-        /* 第一列和第三列的样式 */
-        .user-table th:first-child, .user-table td:first-child,
-        .user-table th:nth-child(3), .user-table td:nth-child(3),
-        .user-table th:nth-child(5), .user-table td:nth-child(5) {
-            width: 15%; /* 设置第一列和第三列的宽度为15% */
+        /* 三列：人员id / 姓名 / 身份 */
+        .user-table th:nth-child(1), .user-table td:nth-child(1) {
+            width: 25%;
         }
-        /* 第四列的样式 */
-        .user-table th:nth-child(4), .user-table td:nth-child(4) {
-            width: 30%; /* 设置第四列的宽度为30% */
-        }
-        /* 其他列的样式（例如第二列和第五列） */
         .user-table th:nth-child(2), .user-table td:nth-child(2) {
-            width: 25%; /* 保持第二列和第五列的宽度为20% */
+            width: 45%;
+        }
+        .user-table th:nth-child(3), .user-table td:nth-child(3) {
+            width: 30%;
         }
         .user-table th {
         /* 如果有特定的样式只适用于表头，可以在这里添加 */
@@ -96,9 +92,8 @@
                 <th>身份</th>
             </tr>
             </thead>
-            <tbody>
             <tbody id="userList">
-            <!-- 奖品列表将动态插入这里 -->
+            <!-- 人员列表将动态插入这里 -->
             </tbody>
         </table>
     </div>
@@ -114,10 +109,11 @@
 
         // 发送AJAX请求
         $.ajax({
-            url: '',
-            type: '',
+            url: '/base-user/find-list',
+            type: 'GET',
             headers: {
                 // jwt
+                "user_token": userToken
             },
             success: function(result) {
                 if (result.code != 200) {
@@ -127,10 +123,27 @@
                     // 清空现有的表格内容
                     var userList = $('#userList');
                     userList.empty();
+
+                    if (!users || users.length === 0) {
+                        userList.append($('<tr>').append(
+                            $('<td colspan="3">').text('暂无数据')
+                        ));
+                        return;
+                    }
+
+                    // 身份枚举转中文
+                    var identityText = {
+                        ADMIN: '管理员',
+                        NORMAL: '普通用户'
+                    };
+
                     users.forEach(function(user) {
-                        userList.append('<tr> ' +
-                        '<td>' +  + '</td>' +
-                        '</tr>');
+                        // 用 text() 逐个单元格赋值：既不会漏字段，也避免拼接 HTML 带来的注入问题
+                        var $tr = $('<tr>');
+                        $('<td>').text(user.userId == null ? '' : user.userId).appendTo($tr);
+                        $('<td>').text(user.userName == null ? '' : user.userName).appendTo($tr);
+                        $('<td>').text(identityText[user.identity] || user.identity || '').appendTo($tr);
+                        userList.append($tr);
                     });
                 } // else end
             },
