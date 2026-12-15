@@ -24,4 +24,8 @@ public interface ServiceErrorCodeConstants {
     // --- 奖品模块 ---
 
     // --- 抽奖模块 ---
+
+    // --- 图片错误码---‘
+    ErrorCode IMAGE_UPLOAD_ERROR  = new ErrorCode(500,"图片上传失败") ;
+
 }

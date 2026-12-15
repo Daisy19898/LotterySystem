@@ -146,29 +146,37 @@
 
 <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
 <script>
-    var userToken = localStorage.getItem("user_token");
-
-    var formData = new FormData();
     // 提交奖品数据的函数
     function submitPrizes() {
+        // 每次提交都重新读取 token：如果页面打开后又在别的标签页登录过，顶部缓存的旧值还是 null
+        var userToken = localStorage.getItem("user_token");
         var prizeName = $('#prizeName').val();
         var description = $('#description').val();
         var price = $('#price').val();
-        formData.append("param", JSON.stringify({
+        // 每次提交新建 FormData，避免重试时重复 append 同名 part
+        var formData = new FormData();
+        // 后端用 @RequestPart("param") 接收 JSON，part 必须带 application/json，
+        // 直接用字符串 append 会以 text/plain 发送，导致解析失败（415）。
+        formData.append("param", new Blob([JSON.stringify({
             prizeName:prizeName,
-            description:description,
-            price:price,
-        }));
+            prizeDescription:description,
+            prizePrice:price,
+        })], {type: "application/json"}));
+        var picFile = document.getElementById("prizeImageUrl").files[0];
+        if (picFile) {
+            formData.append("prizePic", picFile);
+        }
         // 发送POST请求到后端接口
         $.ajax({
-            url: '',
-            type: '',
+            url: '/prize/create',
+            type: 'POST',
             // 不设置Content-Type请求头，因为数据将通过其他方式传递，例如通过FormData。
             contentType : false,
             // 不要处理发送的数据
             processData : false,
             headers: {
-                // jwt
+                // 后端 LoginInterceptor 从 user_token 请求头取令牌
+                'user_token': userToken
             },
             data: formData,
             success: function(result) {
@@ -192,7 +200,10 @@
     // 上传图片：读取用户通过文件输入选择的图片文件，并将其显示在一个网页元素中
     function showImg(){
         var file =  document.getElementById("prizeImageUrl").files[0];
-        formData.append("prizePic",file);
+        if (!file) {
+            return;
+        }
+
         var r= new FileReader();
         result = r.readAsDataURL(file);
         r.onload=function (e) {
