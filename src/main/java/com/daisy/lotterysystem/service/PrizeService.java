@@ -1,6 +1,9 @@
 package com.daisy.lotterysystem.service;
 
 import com.daisy.lotterysystem.controller.param.CreatePrizeParam;
+import com.daisy.lotterysystem.controller.param.PageParam;
+import com.daisy.lotterysystem.service.dto.PageListDTO;
+import com.daisy.lotterysystem.service.dto.PrizeDTO;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -15,4 +18,7 @@ public interface PrizeService {
      * @return 奖品id
      */
     Long createPrize(CreatePrizeParam param, MultipartFile picFile) throws IOException;
+
+    PageListDTO<PrizeDTO> findPrizeList(PageParam param);
+
 }
